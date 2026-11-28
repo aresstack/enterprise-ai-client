@@ -57,6 +57,20 @@ final class ArchitectureRules {
         return confinement;
     }
 
+    /**
+     * Die einzige benannte Ausnahme der Regel "kein globaler Zustand": das aktive Theme. Es ist Look-and-Feel-Zustand
+     * des einen Swing-Prozesses (wie der UIManager); ThemeColor-Konstanten müssen es beim Zeichnen ohne Referenz finden.
+     * Nur dieses Feld, per vollem Namen, nicht die Klasse und nicht das Paket: ein zweites nicht-finales static
+     * wird weiter gemeldet. Gesetzt wird es nur von der Schale ({@link #themeIsSwitchedOnlyByTheShell}).
+     */
+    static final String THEME_CLASS = ModuleRegistry.ROOT_PACKAGE + ".ui.comic.theme.AskAiTheme";
+
+    static final java.util.Set<String> ALLOWED_GLOBAL_FIELDS =
+            java.util.Collections.singleton(THEME_CLASS + ".active");
+
+    /** Methoden von AskAiTheme, die den prozessweiten Theme-Zustand verändern. */
+    static final String[] THEME_STATE_METHODS = {"setActive", "fireChanged", "registerTheme", "registerTokens"};
+
     private ArchitectureRules() {
     }
 
@@ -117,10 +131,39 @@ final class ArchitectureRules {
 
     /** Keine globalen Singletons und kein globaler veränderlicher Zustand im Produktionscode. */
     static ArchRule noGlobalSingletonsOrMutableStatics() {
+        return noGlobalSingletonsOrMutableStatics(ALLOWED_GLOBAL_FIELDS);
+    }
+
+    /** Wie oben, mit einer anderen Menge benannter Ausnahmen (Selbsttest). */
+    static ArchRule noGlobalSingletonsOrMutableStatics(java.util.Set<String> allowedFields) {
         return classes()
                 .that().resideInAPackage(ModuleRegistry.ROOT_PACKAGE + "..")
-                .should(notHoldGlobalState())
+                .should(notHoldGlobalState(allowedFields))
                 .because("Abhängigkeiten werden über Konstruktoren injiziert; globale Singletons sind verboten")
+                .allowEmptyShould(true);
+    }
+
+    /**
+     * Das Theme setzt nur die Schale: {@code setActive}, {@code fireChanged}, {@code registerTheme} und
+     * {@code registerTokens} von AskAiTheme ruft nur {@code exedra} auf (Grundsatz: Konfiguration ist ein Snapshot, den
+     * nur die Schale liest und setzt).
+     */
+    static ArchRule themeIsSwitchedOnlyByTheShell(ModuleRegistry registry, String themeClass, String... methods) {
+        DescribedPredicate<com.tngtech.archunit.core.domain.JavaCall<?>> switching = null;
+        for (String method : methods) {
+            DescribedPredicate<com.tngtech.archunit.core.domain.JavaCall<?>> one =
+                    com.tngtech.archunit.core.domain.JavaCall.Predicates.target(
+                            com.tngtech.archunit.core.domain.properties.HasName.Predicates.name(method))
+                    .and(com.tngtech.archunit.core.domain.JavaCall.Predicates.target(
+                            com.tngtech.archunit.core.domain.properties.HasOwner.Predicates.With.owner(
+                                    com.tngtech.archunit.core.domain.properties.HasName.Predicates.name(themeClass))));
+            switching = switching == null ? one : switching.or(one);
+        }
+        return noClasses()
+                .that().resideOutsideOfPackage(registry.module("exedra").packagePattern())
+                .and().doNotHaveFullyQualifiedName(themeClass)
+                .should().callMethodWhere(switching.as("AskAiTheme." + Arrays.toString(methods)))
+                .because("das aktive Theme und seine Tabellen setzt nur die Schale exedra")
                 .allowEmptyShould(true);
     }
 
@@ -143,6 +186,7 @@ final class ArchitectureRules {
         rules.addAll(coreTechnologyRules(registry));
         rules.addAll(technologyConfinementRules(registry));
         rules.add(noGlobalSingletonsOrMutableStatics());
+        rules.add(themeIsSwitchedOnlyByTheShell(registry, THEME_CLASS, THEME_STATE_METHODS));
         rules.add(mainMethodsOnlyInCompositionRoot(registry));
         return rules;
     }
@@ -216,7 +260,7 @@ final class ArchitectureRules {
                 || type.isAssignableTo(StringBuffer.class);
     }
 
-    private static ArchCondition<JavaClass> notHoldGlobalState() {
+    private static ArchCondition<JavaClass> notHoldGlobalState(final java.util.Set<String> allowedFields) {
         return new ArchCondition<JavaClass>("keine Singleton-Instanz, kein nicht-finales statisches Feld und kein öffentlich veränderliches statisches Objekt halten") {
             @Override
             public void check(JavaClass javaClass, ConditionEvents events) {
@@ -224,6 +268,9 @@ final class ArchitectureRules {
                     if (!field.getModifiers().contains(JavaModifier.STATIC)
                             || field.getModifiers().contains(JavaModifier.SYNTHETIC)
                             || field.getName().startsWith("$")) {
+                        continue;
+                    }
+                    if (allowedFields.contains(field.getFullName())) {
                         continue;
                     }
                     if (!field.getModifiers().contains(JavaModifier.FINAL)) {
