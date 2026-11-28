@@ -56,6 +56,14 @@ public class ClassBoundaryTest {
     }
 
     @Test
+    public void themeIsSwitchedOnlyByTheShell() {
+        Violations.assertNone("Theme außerhalb der Schale gesetzt",
+                Violations.of(Collections.singletonList(ArchitectureRules.themeIsSwitchedOnlyByTheShell(
+                        ModuleRegistry.standard(), ArchitectureRules.THEME_CLASS, ArchitectureRules.THEME_STATE_METHODS)),
+                        productionClasses));
+    }
+
+    @Test
     public void mainMethodsOnlyInCompositionRoot() {
         Violations.assertNone("Programmeinstieg außerhalb der Composition Root",
                 Violations.of(Collections.singletonList(ArchitectureRules.mainMethodsOnlyInCompositionRoot(REGISTRY)),

@@ -2,6 +2,8 @@ package com.aresstack.enterpriseai.architecture;
 
 import com.aresstack.enterpriseai.astu.acropolis.archfixture.ApplicationUsingAdapter;
 import com.aresstack.enterpriseai.chat.api.archfixture.PortWithMain;
+import com.aresstack.enterpriseai.ui.comic.archfixture.theme.ThemeStateHolder;
+import com.aresstack.enterpriseai.ui.comic.archfixture.theme.ThemeSwitchedOutsideTheShell;
 import com.aresstack.enterpriseai.chat.openai.archfixture.GlobalClientHolder;
 import com.aresstack.enterpriseai.astu.archfixture.HttpInDomain;
 import com.aresstack.enterpriseai.astu.archfixture.NeutralValue;
@@ -67,6 +69,34 @@ public class RulesDetectViolationsTest {
         assertTrue(violations.get(0), violations.get(0).contains("lastModel"));
         assertTrue(violations.get(0), violations.get(0).contains("MODELS"));
         assertFalse(violations.get(0), violations.get(0).contains("PRIVATE_DEFAULTS"));
+    }
+
+    @Test
+    public void themeExceptionCoversExactlyTheActiveFieldAndASecondMutableStaticIsStillReported() {
+        String holder = ThemeStateHolder.class.getName();
+        JavaClasses classes = importClasses(ThemeStateHolder.class);
+        List<String> violations = Violations.of(Collections.singletonList(
+                ArchitectureRules.noGlobalSingletonsOrMutableStatics(Collections.singleton(holder + ".active"))), classes);
+        assertEquals(violations.toString(), 1, violations.size());
+        assertTrue(violations.get(0), violations.get(0).contains("lastOther"));
+        assertFalse(violations.get(0), violations.get(0).contains(holder + ".active "));
+        // without the exception both fields are reported
+        List<String> unexcused = Violations.of(Collections.singletonList(
+                ArchitectureRules.noGlobalSingletonsOrMutableStatics(Collections.<String>emptySet())), classes);
+        assertTrue(unexcused.toString(), unexcused.get(0).contains("active") && unexcused.get(0).contains("lastOther"));
+        // the real exception names exactly one field
+        assertEquals(Collections.singleton(ArchitectureRules.THEME_CLASS + ".active"),
+                ArchitectureRules.ALLOWED_GLOBAL_FIELDS);
+    }
+
+    @Test
+    public void themeSwitchedOutsideTheShellIsDetected() {
+        String holder = ThemeStateHolder.class.getName();
+        JavaClasses classes = importClasses(ThemeStateHolder.class, ThemeSwitchedOutsideTheShell.class);
+        List<String> violations = Violations.of(Collections.singletonList(
+                ArchitectureRules.themeIsSwitchedOnlyByTheShell(registry, holder, "setActive", "fireChanged")), classes);
+        assertEquals(violations.toString(), 1, violations.size());
+        assertTrue(violations.get(0), violations.get(0).contains("ThemeSwitchedOutsideTheShell"));
     }
 
     @Test

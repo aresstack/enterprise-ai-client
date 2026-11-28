@@ -22,9 +22,9 @@ import java.awt.RenderingHints;
  */
 final class ComposerButtonStyle {
 
-    static final Color DISABLED_FILL = ThemeColor.of("comic.composerDisabledFill");
-    static final Color DISABLED_TEXT = ThemeColor.of("comic.composerDisabledText");
-    static final Color HOVER_WASH = ThemeColor.withAlpha(ThemeColor.of("comic.composerHoverShade"), 18);
+    static final Color DISABLED_FILL = ThemeColor.of("chat.composerButtonDisabledFill");
+    static final Color DISABLED_TEXT = ThemeColor.of("chat.composerButtonDisabledText");
+    static final Color HOVER_WASH = ThemeColor.withAlpha(ThemeColor.of("chat.composerButtonHoverShade"), 18);
     static final int FILLED_ARC = 14;
     static final int HOVER_ARC = 12;
     static final int MIN_HEIGHT = 28;
@@ -81,7 +81,7 @@ final class ComposerButtonStyle {
                 }
                 g2.setColor(fill);
                 g2.fillRoundRect(0, 0, button.getWidth(), button.getHeight(), FILLED_ARC, FILLED_ARC);
-                button.setForeground(ThemeColor.of("comic.buttonPlate"));
+                button.setForeground(ThemeColor.of("bubble.userForeground"));
             } else if (!enabled) {
                 button.setForeground(DISABLED_TEXT);
             } else if (hovered) {
@@ -92,7 +92,7 @@ final class ComposerButtonStyle {
                 button.setForeground(flatTint != null ? flatTint : flatForeground());
             }
             if (button.isFocusOwner()) {
-                paintFocusRing(g2, button, filled && enabled ? ThemeColor.of("comic.buttonPlate") : active, filled ? FILLED_ARC : HOVER_ARC);
+                paintFocusRing(g2, button, filled && enabled ? ThemeColor.of("bubble.userForeground") : active, filled ? FILLED_ARC : HOVER_ARC);
             }
         } finally {
             g2.dispose();

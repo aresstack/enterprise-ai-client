@@ -78,10 +78,11 @@ public final class AskAiTheme {
         put(t, "comic.hintTextSoft", 0xAAAAAA);
         t.put("comic.overlayDim", new Color(0, 0, 0, 110));
         put(t, "comic.placeholderText", 0x6B6F76);
+        // the find bar contour; a theme sets it together with comic.fieldBorder (askai folds both into one value)
         put(t, "comic.searchBarBorder", 0xBBBBBB);
-        put(t, "comic.composerDisabledFill", 0xB7BBC1);
-        put(t, "comic.composerDisabledText", 0xA5A9AE);
-        put(t, "comic.composerHoverShade", 0x000000);
+        put(t, "chat.composerButtonDisabledFill", 0xB7BBC1);
+        put(t, "chat.composerButtonDisabledText", 0xA5A9AE);
+        put(t, "chat.composerButtonHoverShade", 0x000000);
         put(t, "comic.checkBorderShade", 0x000000);
         put(t, "comic.folderPaper", 0xFFF1C2);
         put(t, "bubble.transcriptBackground", 0xF4F4F4);
@@ -150,9 +151,13 @@ public final class AskAiTheme {
 
     /**
      * Registers a further theme as a pure color table (token key → color). Missing tokens fall back to
-     * the classic values. Names are case-insensitive.
+     * the classic values. Names are case-insensitive. The name {@code classic} is reserved.
+     * @throws IllegalArgumentException for the reserved name
      */
     public static void registerTheme(String themeName, Map<String, Color> table) {
+        if (CLASSIC.equals(key(themeName))) {
+            throw new IllegalArgumentException("the default theme \"" + CLASSIC + "\" cannot be replaced");
+        }
         REGISTERED_THEMES.put(key(themeName), new LinkedHashMap<String, Color>(table));
     }
 

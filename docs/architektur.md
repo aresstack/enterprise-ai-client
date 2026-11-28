@@ -112,7 +112,13 @@ getrennter Zusatz (siehe [RAG-Datenfluss](rag-datenfluss.md), [ACP](acp.md), [MC
 
 - **Konstruktor-Injektion überall**, keine globalen Singletons, kein `ServiceLoader`, kein nicht-finales
   `static`. Konfiguration sind unveränderliche Snapshots, die nur `exedra` aus der Properties-Datei liest.
-- **Technische Typen bleiben im Adapter.** Öffentliche Signaturen aller Adapter zeigen keine Bibliotheks- oder
+  **Eine benannte Ausnahme:** das aktive Theme (`AskAiTheme.active`, `comic-controls`). Es ist Look-and-Feel-Zustand
+  des einen Swing-Prozesses (wie der `UIManager`); `ThemeColor`-Konstanten müssen es beim Zeichnen ohne Referenz
+  finden. Die Regel nennt genau dieses Feld, nicht Klasse oder Paket; ein zweites nicht-finales `static` wird weiter
+  gemeldet. Zum Theme-Zustand gehören auch die Zuhörerliste, der `ThemeColor`-Zwischenspeicher und die Verzeichnisse
+  `REGISTERED_THEMES` und `EXTRA_TOKENS` (alle `private static final`, deshalb vom Test nicht ausgelöst). Gesetzt
+  wird das Theme nur von `exedra` (`setActive`, `fireChanged`, `registerTheme`, `registerTokens`), eine Regel in
+  `ClassBoundaryTest` hält das fest.- **Technische Typen bleiben im Adapter.** Öffentliche Signaturen aller Adapter zeigen keine Bibliotheks- oder
   Transporttypen; Fremdbibliotheken werden mit `implementation` deklariert.
 - **Secrets**: `SecretRef` (ein Titel, loggbar) darf durch Konfiguration und Use Cases laufen,
   `SecretMaterial` nicht. Klartext existiert nur im Security-Adapter, im konsumierenden Adapter (Confluence)

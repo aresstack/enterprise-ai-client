@@ -60,9 +60,9 @@ public class AskAiThemeTest {
         m.put("comic.hintText", 0x888888);
         m.put("comic.hintTextSoft", 0xAAAAAA);
         m.put("comic.placeholderText", 0x6B6F76);
-        m.put("comic.composerDisabledFill", 0xB7BBC1);
-        m.put("comic.composerDisabledText", 0xA5A9AE);
-        m.put("comic.composerHoverShade", 0x000000);
+        m.put("chat.composerButtonDisabledFill", 0xB7BBC1);
+        m.put("chat.composerButtonDisabledText", 0xA5A9AE);
+        m.put("chat.composerButtonHoverShade", 0x000000);
         m.put("comic.checkBorderShade", 0x000000);
         m.put("comic.folderPaper", 0xFFF1C2);
         m.put("research.ACCENT_BLUE", 0x2979FF);
@@ -156,6 +156,11 @@ public class AskAiThemeTest {
         assertEquals(new Color(0xF4F4F4), custom.color("comic.surface"));
         assertTrue(AskAiTheme.themeNames().contains("unit-test-theme"));
         assertEquals("classic", AskAiTheme.themeNames().get(0));
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void theDefaultThemeCannotBeReplaced() {
+        AskAiTheme.registerTheme(" Classic ", new LinkedHashMap<String, Color>());
     }
 
     @Test
