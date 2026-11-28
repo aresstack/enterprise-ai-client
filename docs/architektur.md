@@ -118,7 +118,8 @@ getrennter Zusatz (siehe [RAG-Datenfluss](rag-datenfluss.md), [ACP](acp.md), [MC
   gemeldet. Zum Theme-Zustand gehören auch die Zuhörerliste, der `ThemeColor`-Zwischenspeicher und die Verzeichnisse
   `REGISTERED_THEMES` und `EXTRA_TOKENS` (alle `private static final`, deshalb vom Test nicht ausgelöst). Gesetzt
   wird das Theme nur von `exedra` (`setActive`, `fireChanged`, `registerTheme`, `registerTokens`), eine Regel in
-  `ClassBoundaryTest` hält das fest.- **Technische Typen bleiben im Adapter.** Öffentliche Signaturen aller Adapter zeigen keine Bibliotheks- oder
+  `ClassBoundaryTest` hält das fest.
+- **Technische Typen bleiben im Adapter.** Öffentliche Signaturen aller Adapter zeigen keine Bibliotheks- oder
   Transporttypen; Fremdbibliotheken werden mit `implementation` deklariert.
 - **Secrets**: `SecretRef` (ein Titel, loggbar) darf durch Konfiguration und Use Cases laufen,
   `SecretMaterial` nicht. Klartext existiert nur im Security-Adapter, im konsumierenden Adapter (Confluence)

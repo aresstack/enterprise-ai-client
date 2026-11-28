@@ -45,6 +45,12 @@ public class BubbleThemeSwitchTest {
                 assertEquals(0xDCFFFFFF, bubble.detailsToggle().getForeground().getRGB());
                 AskAiTheme.setActive(AskAiTheme.resolve("bubble-switch-test"));
                 assertEquals(0xDC102030, bubble.detailsToggle().getForeground().getRGB());
+                // the hover wash of the copy and QR buttons is derived live as well
+                AskAiTheme.setActive(AskAiTheme.classic());
+                Color wash = MessageCopyButton.overlay(ThemeColor.of("bubble.userForeground"));
+                assertEquals(0x24FFFFFF, wash.getRGB());
+                AskAiTheme.setActive(AskAiTheme.resolve("bubble-switch-test"));
+                assertEquals(0x24102030, wash.getRGB());
             }
         });
     }
