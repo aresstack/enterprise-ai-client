@@ -182,7 +182,7 @@ public class ChatShellPanelTest {
                 assertFalse("Details beginnen eingeklappt", bubble.isDetailsExpanded());
                 assertTrue(bubble.getDetails().startsWith("Technische Ursache: "));
                 assertTrue(bubble.getDetails().contains("Hinweis: Proxy-Modus"));
-                assertEquals(ChatTranscriptPanel.SHOW_DETAILS_LABEL + " \u25be", bubble.detailsToggle().getText());
+                assertEquals(ChatTranscriptPanel.SHOW_DETAILS_LABEL + " \u25bc", bubble.detailsToggle().getText());
 
                 shell.doLayout();
                 layoutTree(shell);
@@ -192,7 +192,7 @@ public class ChatShellPanelTest {
 
                 bubble.detailsToggle().doClick();
                 assertTrue(bubble.isDetailsExpanded());
-                assertEquals(ChatTranscriptPanel.HIDE_DETAILS_LABEL + " \u25b4", bubble.detailsToggle().getText());
+                assertEquals(ChatTranscriptPanel.HIDE_DETAILS_LABEL + " \u25b2", bubble.detailsToggle().getText());
                 layoutTree(shell);
                 assertTrue("aufgeklappt wächst die Blase nach unten", bubble.getHeight() > folded);
                 assertTrue(bubble.getWidth() <= limit);
