@@ -192,6 +192,11 @@ public final class RetryingChatCompletionPort implements ChatCompletionPort {
             }
 
             @Override
+            public void onReasoningDelta(String text) {
+                listener.onReasoningDelta(text);
+            }
+
+            @Override
             public void onComplete(ChatResponse response) {
                 if (finished.compareAndSet(false, true)) {
                     listener.onComplete(response);
