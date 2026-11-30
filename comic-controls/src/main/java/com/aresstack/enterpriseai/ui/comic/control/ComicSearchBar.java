@@ -107,7 +107,7 @@ public class ComicSearchBar extends JPanel {
             textField.setToolTipText(tooltip);
         }
 
-        goButton = new JButton("▶") {
+        goButton = new JButton("►") {
             @Override
             public Dimension getPreferredSize() {
                 int h = textField.getPreferredSize().height;
