@@ -193,6 +193,8 @@ public final class RetryingChatCompletionPort implements ChatCompletionPort {
 
             @Override
             public void onReasoningDelta(String text) {
+                // Gezeigte Gedanken gelten wie gezeigter Text: ein zweiter Versuch hängte fremde Gedanken an.
+                delivered = true;
                 listener.onReasoningDelta(text);
             }
 

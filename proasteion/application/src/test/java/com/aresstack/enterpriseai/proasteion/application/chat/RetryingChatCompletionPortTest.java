@@ -89,6 +89,17 @@ public class RetryingChatCompletionPortTest {
     }
 
     @Test
+    public void streamFailureAfterTheFirstThoughtIsNotReplayed() throws Exception {
+        port.failAfter(ChatErrorKind.TRANSPORT, REASONING + "Ich denke").answer(REASONING + "Anders", "Hallo");
+        Recorder recorder = new Recorder();
+        retrying.stream(request(), recorder);
+        recorder.await();
+
+        assertEquals(Arrays.asList("start", "reasoning:Ich denke", "error:TRANSPORT"), recorder.events);
+        assertEquals("kein zweiter Versuch, der fremde Gedanken anhängen würde", 1, port.requests.size());
+    }
+
+    @Test
     public void cancelEndsThePauseBetweenAttempts() throws Exception {
         RetryingChatCompletionPort slow = new RetryingChatCompletionPort(port, RetryPolicy.of(2, 30_000));
         port.fail(ChatErrorKind.TRANSPORT, -1).answer("nie");
@@ -122,7 +133,10 @@ public class RetryingChatCompletionPortTest {
         return new ChatRequest(Collections.singletonList(ChatMessage.user("Frage")), ChatOptions.defaults());
     }
 
-    /** Antwortet nach Skript: Fehler (optional nach Textstücken) oder Antwort. */
+    /** Vorsilbe eines Skript-Stücks, das als Gedanke statt als Text kommt. */
+    private static final String REASONING = "gedanke:";
+
+    /** Antwortet nach Skript: Fehler (optional nach Text- oder Gedankenstücken) oder Antwort. */
     private static final class ScriptedPort implements ChatCompletionPort {
         final List<ChatRequest> requests = new ArrayList<ChatRequest>();
         final LinkedList<Object[]> steps = new LinkedList<Object[]>();
@@ -163,6 +177,10 @@ public class RetryingChatCompletionPortTest {
                 listener.onStart();
                 StringBuilder text = new StringBuilder();
                 for (String delta : (String[]) step[1]) {
+                    if (delta.startsWith(REASONING)) {
+                        listener.onReasoningDelta(delta.substring(REASONING.length()));
+                        continue;
+                    }
                     text.append(delta);
                     listener.onDelta(delta);
                 }
@@ -217,6 +235,11 @@ public class RetryingChatCompletionPortTest {
         @Override
         public void onDelta(String text) {
             events.add("delta:" + text);
+        }
+
+        @Override
+        public void onReasoningDelta(String text) {
+            events.add("reasoning:" + text);
         }
 
         @Override
