@@ -50,6 +50,11 @@ public final class SecretVaults {
         }
 
         @Override
+        public void changePassword(String title, char[] password) throws SecretUnavailableException {
+            throw unavailable();
+        }
+
+        @Override
         public void remove(String title) throws SecretUnavailableException {
             throw unavailable();
         }

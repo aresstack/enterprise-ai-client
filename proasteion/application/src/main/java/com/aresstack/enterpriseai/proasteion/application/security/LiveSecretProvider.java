@@ -86,6 +86,12 @@ public final class LiveSecretProvider implements SecretProvider, com.aresstack.e
         SecretVaults.of(current).create(entry);
     }
 
+    /** Weitergereicht, damit ein KeePass-Adapter nur das Passwort ändert (nicht über den verkürzten Entwurf). */
+    @Override
+    public void changePassword(String title, char[] password) throws SecretUnavailableException {
+        SecretVaults.of(current).changePassword(title, password);
+    }
+
     @Override
     public void remove(String title) throws SecretUnavailableException {
         SecretVaults.of(current).remove(title);
