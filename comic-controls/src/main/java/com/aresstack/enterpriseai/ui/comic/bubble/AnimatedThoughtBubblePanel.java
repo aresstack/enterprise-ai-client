@@ -309,6 +309,8 @@ public class AnimatedThoughtBubblePanel extends JPanel {
             text = marker.replaceAll(" ").trim();
         }
         explanationArea.setText(withInlineGap(text));
+        // A plain card without text is just its title line: no empty text row below it.
+        explanationArea.setVisible(!plain || !text.isEmpty());
         progressStrip.update(current, total);
     }
 
@@ -318,6 +320,7 @@ public class AnimatedThoughtBubblePanel extends JPanel {
             return;
         }
         explanationArea.setText(explanationArea.getText() + delta);
+        explanationArea.setVisible(true);
         refreshLayout();
     }
 
@@ -366,7 +369,8 @@ public class AnimatedThoughtBubblePanel extends JPanel {
                     Math.min(reportedContentWidth, getWidth() - connectorSpace - (contentPadding * 2)));
         }
         explanationArea.setSize(new Dimension(measureWidth, Short.MAX_VALUE));
-        Dimension explanationSize = explanationArea.getPreferredSize();
+        Dimension explanationSize = explanationArea.isVisible() ? explanationArea.getPreferredSize()
+                : new Dimension(0, 0);
         Dimension titleSize = headerRow.getPreferredSize();
         // Exactly as BorderLayout lays out: a VISIBLE south stack costs its gap even while its bar is hidden
         // (height 0). Leaving that gap out once clipped the last text line by those pixels.

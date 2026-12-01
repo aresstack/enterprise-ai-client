@@ -41,6 +41,27 @@ public class ActivitySymbolTest {
         });
     }
 
+    @Test
+    public void aPlainCardWithoutTextIsJustItsTitleLine() throws Exception {
+        SwingUtilities.invokeAndWait(new Runnable() {
+            public void run() {
+                ThoughtBubbleTheme theme = ThoughtBubbleTheme.activity(BubblePalette.windowsPhoneInspired());
+                AgentActivityBubblePanel empty = new AgentActivityBubblePanel(BubbleSide.LEFT, theme.plain(),
+                        "Interne Suche", "");
+                AgentActivityBubblePanel text = new AgentActivityBubblePanel(BubbleSide.LEFT, theme.plain(),
+                        "Interne Suche", "Liest ‚a‘");
+                try {
+                    assertTrue("ohne Text keine leere Zeile: " + empty.getPreferredSize().height + " < "
+                                    + text.getPreferredSize().height,
+                            empty.getPreferredSize().height < text.getPreferredSize().height);
+                } finally {
+                    empty.stopAnimation();
+                    text.stopAnimation();
+                }
+            }
+        });
+    }
+
     private static void render(AgentActivityBubblePanel card) {
         card.setSize(card.getPreferredSize());
         layOut(card);
