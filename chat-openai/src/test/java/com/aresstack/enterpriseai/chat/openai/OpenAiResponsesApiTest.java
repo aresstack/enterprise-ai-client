@@ -117,6 +117,45 @@ public class OpenAiResponsesApiTest {
     }
 
     @Test
+    public void aCallOnlyInTheSingleEventsIsStillDelivered() throws Exception {
+        // Angelo 04.12.2026: über /responses kam kein Aufruf an. Ein Dienst, der den Aufruf nur in den Einzelereignissen
+        // und nicht in response.completed führt, darf ihn nicht verlieren.
+        server.respond(200, "text/event-stream",
+                data("{\"type\":\"response.reasoning_text.delta\",\"delta\":\"Use anhang_lesen.\"}"),
+                data("{\"type\":\"response.output_item.added\",\"item\":{\"type\":\"function_call\",\"id\":\"fc_1\","
+                        + "\"call_id\":\"call_3\",\"name\":\"anhang_lesen\",\"arguments\":\"\"}}"),
+                data("{\"type\":\"response.function_call_arguments.delta\",\"item_id\":\"fc_1\",\"delta\":\"{\\\"anhang\\\":\"}"),
+                data("{\"type\":\"response.function_call_arguments.delta\",\"item_id\":\"fc_1\",\"delta\":\"\\\"a.md\\\"}\"}"),
+                data("{\"type\":\"response.completed\",\"response\":{\"status\":\"completed\",\"output\":[]}}"));
+        RecordingStreamListener listener = new RecordingStreamListener();
+
+        adapter.stream(new ChatRequest(Collections.singletonList(ChatMessage.user("Lies den Anhang")), null),
+                listener);
+        listener.awaitTerminal();
+
+        assertEquals(ChatFinishReason.TOOL_CALLS, listener.response.finishReason());
+        ChatToolCall call = listener.response.message().toolCalls().get(0);
+        assertEquals("call_3", call.id());
+        assertEquals("anhang_lesen", call.name());
+        assertEquals("{\"anhang\":\"a.md\"}", call.argumentsJson());
+    }
+
+    @Test
+    public void aCallInTheFinishedItemEventCountsWithoutArgumentDeltas() throws Exception {
+        server.respond(200, "text/event-stream",
+                data("{\"type\":\"response.output_item.done\",\"item\":{\"type\":\"function_call\",\"id\":\"fc_2\","
+                        + "\"call_id\":\"call_4\",\"name\":\"anhang_lesen\",\"arguments\":\"{}\"}}"),
+                data("{\"type\":\"response.completed\",\"response\":{\"status\":\"completed\"}}"));
+        RecordingStreamListener listener = new RecordingStreamListener();
+
+        adapter.stream(new ChatRequest(Collections.singletonList(ChatMessage.user("Lies")), null), listener);
+        listener.awaitTerminal();
+
+        assertEquals("call_4", listener.response.message().toolCalls().get(0).id());
+        assertEquals("{}", listener.response.message().toolCalls().get(0).argumentsJson());
+    }
+
+    @Test
     public void textArrivesAsDeltasAndOnlyOnce() throws Exception {
         server.respond(200, "text/event-stream",
                 data("{\"type\":\"response.output_text.delta\",\"delta\":\"Hal\"}"),

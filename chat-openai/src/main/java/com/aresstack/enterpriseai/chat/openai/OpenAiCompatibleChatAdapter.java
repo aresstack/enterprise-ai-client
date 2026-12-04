@@ -283,6 +283,8 @@ public final class OpenAiCompatibleChatAdapter implements ChatCompletionPort {
         BufferedReader reader = new BufferedReader(new InputStreamReader(input, UTF_8));
         StringBuilder text = new StringBuilder();
         ChatResponse completed = null;
+        OpenAiResponsesParser.CallCollector calls = new OpenAiResponsesParser.CallCollector();
+        java.util.Map<String, Integer> types = new java.util.LinkedHashMap<String, Integer>();
         String line;
         while (!task.isCancelRequested() && completed == null && (line = reader.readLine()) != null) {
             String payload = payloadOf(line);
@@ -290,6 +292,10 @@ public final class OpenAiCompatibleChatAdapter implements ChatCompletionPort {
                 continue;
             }
             OpenAiResponsesParser.Event event = responsesParser.parseEvent(payload);
+            String type = event.type == null ? "ohne type" : event.type;
+            Integer seen = types.get(type);
+            types.put(type, seen == null ? 1 : seen + 1);
+            calls.accept(event);
             if (event.reasoning != null && !event.reasoning.isEmpty()) {
                 task.reasoning(event.reasoning);
             }
@@ -302,8 +308,14 @@ public final class OpenAiCompatibleChatAdapter implements ChatCompletionPort {
         if (task.isCancelRequested()) {
             task.cancelled();
         } else if (completed != null) {
+            completed = calls.complete(completed);
             if (text.length() == 0 && !completed.content().isEmpty()) {
                 task.delta(completed.content());
+            }
+            if (completed.content().isEmpty() && !completed.message().hasToolCalls()) {
+                // Beleg für eine leere Antwort: welche Ereignisse der Dienst geschickt hat, ohne Inhalte.
+                LOG.info("Responses-Stream ohne Text und ohne Werkzeugaufruf von " + config.endpoint().getPath()
+                        + ", Ereignisse: " + types);
             }
             task.complete(completed);
         } else {
