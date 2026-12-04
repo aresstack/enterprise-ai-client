@@ -220,6 +220,22 @@ public class OpenAiResponsesApiTest {
     }
 
     @Test
+    public void withTheImageSwitchImagesGoToResponsesToo() {
+        OpenAiCompatibleChatAdapter images = new OpenAiCompatibleChatAdapter(OpenAiCompatibleChatConfig.builder(
+                server.baseUrl(), "gpt-oss").readTimeoutMillis(10000).responsesApi(true).responsesApiImages(true)
+                .build());
+        server.respond(200, "application/json", "{\"status\":\"completed\",\"output\":[{\"type\":\"message\","
+                + "\"content\":[{\"type\":\"output_text\",\"text\":\"Eine Collage\"}]}]}");
+
+        assertEquals("Eine Collage", images.complete(new ChatRequest(Collections.singletonList(
+                ChatMessage.userWithImages("Was ist zu sehen?", Collections.singletonList(
+                        new com.aresstack.enterpriseai.astu.chat.ChatImage("image/png", new byte[] {1, 2, 3})))),
+                null)).content());
+        assertEquals("/v1/responses", server.lastRequest().uri.getPath());
+        assertTrue(server.lastRequest().bodyText().contains("input_image"));
+    }
+
+    @Test
     public void withoutStreamingTheWholeResponseIsRead() {
         server.respond(200, "application/json", "{\"status\":\"completed\",\"output\":[{\"type\":\"message\","
                 + "\"content\":[{\"type\":\"output_text\",\"text\":\"Fertig\"}]}],\"usage\":{\"input_tokens\":3,"

@@ -77,13 +77,17 @@ public final class OpenAiCompatibleChatAdapter implements ChatCompletionPort {
     }
 
     /**
-     * Ob {@code request} über {@code /responses} geht: nur mit {@link OpenAiCompatibleChatConfig#responsesApi()} und
-     * ohne Bilder. Ein getesteter Server (Angelo, 04.12.2026) lehnte {@code input_image} über {@code /responses} mit
-     * HTTP 400 ab und wertete dasselbe Bild über {@code /chat/completions} ({@code image_url}) aus.
+     * Ob {@code request} über {@code /responses} geht: nur mit {@link OpenAiCompatibleChatConfig#responsesApi()}, und mit
+     * Bildern nur, wenn {@link OpenAiCompatibleChatConfig#responsesApiImages()} gesetzt ist. Ein getesteter Server
+     * (Angelo, 04.12.2026) lehnte {@code input_image} über {@code /responses} mit HTTP 400 ab und wertete dasselbe Bild
+     * über {@code /chat/completions} ({@code image_url}) aus.
      */
     private boolean responses(ChatRequest request) {
         if (!config.responsesApi()) {
             return false;
+        }
+        if (config.responsesApiImages()) {
+            return true;
         }
         for (ChatMessage message : request.messages()) {
             if (!message.images().isEmpty()) {
