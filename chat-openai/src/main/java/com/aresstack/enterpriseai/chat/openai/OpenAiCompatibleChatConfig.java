@@ -60,6 +60,7 @@ public final class OpenAiCompatibleChatConfig {
 
     private final URI baseUrl;
     private final URI endpoint;
+    private final URI chatCompletionsEndpoint;
     private final URI modelsEndpoint;
     private final String defaultModel;
     private final TokenSource tokenSource;
@@ -74,6 +75,7 @@ public final class OpenAiCompatibleChatConfig {
     private OpenAiCompatibleChatConfig(Builder builder) {
         this.baseUrl = builder.baseUrl;
         this.endpoint = resolve(builder.baseUrl, builder.responsesApi ? RESPONSES_PATH : CHAT_COMPLETIONS_PATH);
+        this.chatCompletionsEndpoint = resolve(builder.baseUrl, CHAT_COMPLETIONS_PATH);
         this.modelsEndpoint = resolve(builder.baseUrl, MODELS_PATH);
         this.defaultModel = builder.defaultModel;
         this.tokenSource = builder.tokenSource;
@@ -101,6 +103,14 @@ public final class OpenAiCompatibleChatConfig {
     /** {@code <baseUrl>/chat/completions}, mit {@link #responsesApi()} {@code <baseUrl>/responses}. */
     public URI endpoint() {
         return endpoint;
+    }
+
+    /**
+     * {@code <baseUrl>/chat/completions}, auch mit {@link #responsesApi()}: Anfragen mit Bildern gehen immer dorthin,
+     * weil ein getesteter Server {@code input_image} über {@code /responses} mit HTTP 400 ablehnte.
+     */
+    public URI chatCompletionsEndpoint() {
+        return chatCompletionsEndpoint;
     }
 
     /** Ob der Chat über die Responses-Schnittstelle ({@code /responses}) statt {@code /chat/completions} geht. */

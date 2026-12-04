@@ -202,6 +202,24 @@ public class OpenAiResponsesApiTest {
     }
 
     @Test
+    public void aRequestWithImagesStillGoesToChatCompletions() {
+        // Angelo 04.12.2026: Der Server lehnte input_image über /responses mit HTTP 400 ab, image_url über
+        // /chat/completions wertete er aus.
+        server.respond(200, "application/json", "{\"choices\":[{\"index\":0,\"finish_reason\":\"stop\","
+                + "\"message\":{\"role\":\"assistant\",\"content\":\"Eine Collage\"}}]}");
+
+        assertEquals("Eine Collage", adapter.complete(new ChatRequest(Collections.singletonList(
+                ChatMessage.userWithImages("Was ist zu sehen?", Collections.singletonList(
+                        new com.aresstack.enterpriseai.astu.chat.ChatImage("image/png", new byte[] {1, 2, 3})))),
+                null)).content());
+        assertEquals("/v1/chat/completions", server.lastRequest().uri.getPath());
+        JsonObject body = JsonParser.parseString(server.lastRequest().bodyText()).getAsJsonObject();
+        assertTrue(body.has("messages"));
+        assertTrue(server.lastRequest().bodyText().contains("image_url"));
+        assertFalse(body.has("input"));
+    }
+
+    @Test
     public void withoutStreamingTheWholeResponseIsRead() {
         server.respond(200, "application/json", "{\"status\":\"completed\",\"output\":[{\"type\":\"message\","
                 + "\"content\":[{\"type\":\"output_text\",\"text\":\"Fertig\"}]}],\"usage\":{\"input_tokens\":3,"
